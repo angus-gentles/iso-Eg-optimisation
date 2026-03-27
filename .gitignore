@@ -1,0 +1,15 @@
+*.csv
+local/*.sh
+!local/run_all.sh
+local/__pycache__/
+intermediate/backup/
+intermediate/*/*/
+*.txt
+keeping.py
+convert*.py
+loss/
+U_valley/local/__pycache__/
+U_valley/*/*/
+U_valley/*/*.in
+U_valley/*/*.out
+
