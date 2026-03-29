@@ -12,4 +12,4 @@ U_valley/local/__pycache__/
 U_valley/*/*/
 U_valley/*/*.in
 U_valley/*/*.out
-
+__pycache__/

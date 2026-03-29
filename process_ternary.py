@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+"""Main optimisation driver for ternary alloy band-gap fitting.
+
+This script proposes new Hubbard-U indices with Bayesian optimisation,
+writes corresponding QE input files, evaluates losses, and stores the
+result history in an HDF5 file.
+"""
+
 from re import U
 
 import numpy as np
@@ -17,6 +24,7 @@ from local.meff import get_xml_info,meff_kpoints_eigenvalues
 orbitals={"GaAs":['Ga-4p','As-4p'],"InAs":['In-5p','As-4p'],"GaSb":['Ga-4p','Sb-5p'],"InSb":['In-5p','Sb-5p']}
 
 def iteration_old(Us):
+    """Legacy single-iteration flow kept for compatibility."""
     os.chdir('intermediate_SR')
     out0=subprocess.run(['rm -r ./*/'],shell=True)
     out1=subprocess.run(['tar','-xf','base_SR.tar'])
@@ -34,6 +42,7 @@ def iteration_old(Us):
     return loss
 
 def iteration(Us,ternary):
+    """Run one full calculation iteration and return squared loss."""
     os.chdir(f'intermediate/{ternary}')
     out0=subprocess.run(['rm -r ./*/'],shell=True)
     out1=subprocess.run(['tar','-xf',f'{ternary}.tar'])
@@ -54,6 +63,7 @@ def iteration(Us,ternary):
     return loss
 
 def iteration_test(Us,ternary):
+    """Test-mode iteration that skips launching QE and reuses existing outputs."""
     os.chdir(f'intermediate/{ternary}')
     #out0=subprocess.run(['rm -r ./*/'],shell=True)
     #out1=subprocess.run(['tar','-xf',f'{ternary}.tar'])
@@ -79,6 +89,8 @@ def iteration_test(Us,ternary):
     return loss1
 
 def find_delta(eigs_U,binary):
+    """Compute RMSE between selected QE and HSE bands near the gap region."""
+    # Align both spectra to a common reference before comparing CB/VB edges.
     eigs_U-=eigs_U[:,13].max()
     with h5py.File("../../binary.hse.data.hdf5","r") as hf:
         eigenvalues_hse=hf[binary]['eigenvalues'][:]
@@ -88,6 +100,7 @@ def find_delta(eigs_U,binary):
     return delta_total
 
 def extract_data(Us,loss1,dir):
+    """Collect Eg, effective-mass, and band-delta metrics for one iteration."""
     os.chdir(dir)
     Eg_array=np.loadtxt('data_Eg.csv',dtype=str,delimiter=',',skiprows=1)
     Eg_data={}
@@ -127,6 +140,7 @@ def extract_data(Us,loss1,dir):
     return data_all
 
 def current_data(direc):
+    """Evaluate current folder outputs against reference cube data."""
     os.chdir(direc)
     data1=bandgaps_xml_csv()
     delta_E=find_differences(data1,data_don)
@@ -138,6 +152,7 @@ def current_data(direc):
 
 
 def init_keys(binaries,alloys):
+    """Build ordered output keys used in historical data records."""
     data_keys=["lambda_%s"%bina for bina in binaries]
     data_keys.append("Eg_%s"%binaries[0])
     for key in alloys:
@@ -151,6 +166,7 @@ def init_keys(binaries,alloys):
 
 
 def ternary_proc(ternary):
+    """Run Bayesian optimisation loop for one ternary system."""
     if ternary=='InGaAs':
         binaries=['GaAs','InAs']
         alloys=['In1Ga3As','In2Ga2As','In3Ga1As']
@@ -171,6 +187,7 @@ def ternary_proc(ternary):
     with h5py.File('data_int.hdf5','r') as hf:
         for i,bina in enumerate(binaries):
             data_files[bina]=hf[bina]
+            # Search space is the discrete index range of precomputed U grids.
             pbounds[bina]=(0,len(data_files[bina]['Eg(eV)'])-1)
             
     data_file = f"data_{ternary}.hdf5"
@@ -243,12 +260,14 @@ def ternary_proc(ternary):
     for i in range(iterations):
         length_along=BO.suggest()
         for key in length_along:
+            # Bayesian suggestion is continuous; project to valid integer grid index.
             length_along[key]=np.round(length_along[key],0)
         print(i,length_along)
         Us_new={"InAs":{'In-5p':0.0001,'As-4p':0.0001},"GaAs":{'Ga-4p':0.0001,'As-4p':0.0001},
                 "InSb":{'In-5p':0.0001,'Sb-5p':0.0001},"GaSb":{'Ga-4p':0.0001,'Sb-5p':0.0001}}
         with h5py.File('data_int.hdf5','r') as hf:
             for bina in binaries:
+                # Map selected discrete index to orbital-resolved U parameters.
                 Us_new[bina]={orbitals[bina][0]:hf[f"{bina}/U_{orbitals[bina][0]}"][int(length_along[bina])],
                               orbitals[bina][1]:hf[f"{bina}/U_{orbitals[bina][1]}"][int(length_along[bina])]}
         print(Us_new)
@@ -287,9 +306,13 @@ def ternary_proc(ternary):
             ds.resize((ds.shape[0] + 1,))
             ds[-1] = float(data_all["loss0"])
 
-
+import sys
 if __name__=="__main__":
-    ternary='InGaAs'
+    # Usage: python process_ternary.py [InGaAs|InGaSb|InAsSb|GaAsSb]
+    if len(sys.argv)>1:
+        ternary=sys.argv[1]
+    else:
+        ternary='InGaAs'
     data_don=np.loadtxt("cube_donati_{}.csv".format(ternary),delimiter=',',skiprows=1)
     ternary_proc(ternary)
     

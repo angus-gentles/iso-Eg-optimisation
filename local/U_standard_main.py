@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
+"""Helpers to convert between nested and flattened U-parameter layouts."""
 
 import json
 import re
 
 def U_st_to_it(Us_old):
+    """Flatten {'binary': {'orbital': value}} into {'binary;orbital': value}."""
     Us_new={}
     for key1 in Us_old.keys():
         for key2 in Us_old[key1].keys():
@@ -12,6 +14,7 @@ def U_st_to_it(Us_old):
     return Us_new
 
 def U_it_to_st(Us_new):
+    """Expand {'binary;orbital': value} into {'binary': {'orbital': value}}."""
     Us_old={}
     p1=re.compile(r"(\S+);(\S+)")
     for key1 in ['InAs','GaAs','GaSb','InSb']:

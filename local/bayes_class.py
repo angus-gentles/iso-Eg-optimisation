@@ -12,7 +12,10 @@ from bayes_opt import UtilityFunction
 from bayes_opt import BayesianOptimization
 
 class BayesianOpt:
+    """Thin wrapper around bayes_opt for discrete-index U search."""
+
     def __init__(self,pbounds,r_data={},loss_data=[],kappa=5):
+        """Initialize optimizer and optionally register historical samples."""
         self.r_data=r_data
         
         self.loss_data=loss_data
@@ -38,16 +41,19 @@ class BayesianOpt:
                 self.register_param(inter,self.loss_data[i])
         
     def register_param(self,r,loss):
+        """Register one observation (loss is negated for maximization API)."""
         #print(r)
         if loss>0:
             loss*=-1
         self.optimizer.register(params=r,target=loss)
         
     def save_param(self,r,loss):
+        """Persist sampled parameters in local history buffers."""
         for key in r.keys():
             self.r_data[key].append(r[key])
     
     def suggest(self):
+        """Return next candidate parameter set from acquisition function."""
         next_point_to_probe = self.optimizer.suggest(self.utility_function)
         return next_point_to_probe
         

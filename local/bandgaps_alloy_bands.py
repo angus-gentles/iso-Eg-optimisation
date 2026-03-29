@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+"""Extract alloy band-gaps from QE XML outputs in composition subfolders."""
 
 import numpy as np
 from local.xml_bandgap import get_Eg_xml 
@@ -6,6 +7,7 @@ import os
 import re
 
 def bandgaps_xml_csv():
+    """Parse Eg values and save two helper CSV files for downstream steps."""
     ls1=os.listdir()
     #p1=re.compile()
     p1=re.compile(r"In([0-9|.]+)Ga[0-9|.]+As[0-9|.]+Sb([0-9|.]+)")
@@ -30,6 +32,7 @@ def bandgaps_xml_csv():
                         print("sheeiitt not found that xml file, things not looking hot")
                         print(item2)
             if xml_found==False: #for if the .out crashed with dE0 problem
+                # Fallback path: read QE's data-file-schema.xml inside .save directories.
                 for item2 in os.listdir(temp):
                     if '.save'  in item2:
                         q1=p1.search(item2)
@@ -48,6 +51,7 @@ def bandgaps_xml_csv():
     return np.array(data)
 
 def bandgaps_xml_dict():
+    """Same Eg extraction as CSV helper, but returned as a Python dict."""
     ls1=os.listdir()
     #p1=re.compile()
     p1=re.compile(r"In([0-9|.]+)Ga[0-9|.]+As[0-9|.]+Sb([0-9|.]+)")

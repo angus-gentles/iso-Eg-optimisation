@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+"""Utilities to build and inject Hubbard-U values into QE input templates."""
 
 import numpy as np 
 import sys
@@ -7,6 +8,7 @@ import re
 import json
 
 def write_Uin(x,y,U_base_file,U_out_file,write=True):
+    """Interpolate U values at composition (x, y) and optionally write JSON."""
     
     with open(U_base_file,'r') as ui:
         U_params=json.load(ui)
@@ -24,6 +26,7 @@ def write_Uin(x,y,U_base_file,U_out_file,write=True):
         return U_in
     
 def ind_U_comb(x,y,U_params):
+    """Return orbital-resolved U values for one alloy composition point."""
     #for key in U_params.keys():
     #    print(key,U_params[key])
     U_in={}
@@ -34,6 +37,7 @@ def ind_U_comb(x,y,U_params):
     return U_in
 
 def write_U_sectionfile(base,x,y):
+    """Replace <orbital> placeholders in one base input file."""
     with open("./%s.in"%base) as fi0:
         s=fi0.read()
     U_in=write_Uin(x,y,"../U_int.json",'./U_in.json',write=False)
@@ -44,6 +48,7 @@ def write_U_sectionfile(base,x,y):
     #print(base)
 
 def write_U_to_file(file,Us):
+    """Infer composition from filename and apply U substitutions in-place."""
     p1=re.compile(r"(\S+).in")
     p2=re.compile(r"In([0-9|.]+)Ga[0-9|.]+As[0-9|.]+Sb([0-9|.]+)")
     q1=p1.search(file)
@@ -60,6 +65,7 @@ def write_U_to_file(file,Us):
     
 
 def write_U_to_files(Us):
+    """Apply U substitutions to all non-test .in files in subdirectories."""
     #for key in Us.keys():
     #    print(key,Us[key])
     #print(Us['InSb'])

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #SBATCH -J trying
-#SBATCH --output=do_test.txt
+#SBATCH --output=do_tern.txt
 #SBATCH -N 1
 #SBATCH --ntasks-per-node=128
 #SBATCH --partition=zen3_0512
@@ -11,4 +11,4 @@ source ~/tools/setup_data_qe7.3.1.sh
 source setup_conda.sh
 conda activate alloy_bayes
 cur=$(pwd)
-./process_ternary.py
+./process_ternary.py InGaAs

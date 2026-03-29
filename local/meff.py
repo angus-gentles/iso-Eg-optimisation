@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
+"""Parse QE XML bands and estimate effective mass from k-point dispersion."""
+
 import numpy as np
 import xml.etree.ElementTree as ET
 
 def get_xml_info(xmlfile):
+    """Extract k-points, eigenvalues (eV), lattice constant (m), occupations."""
     tree = ET.parse(xmlfile)
     root = tree.getroot()
     
@@ -46,6 +49,7 @@ def get_xml_info(xmlfile):
     return k_points, eigenvalues*27.211386245981, alat*0.529177210544, occupations
 
 def meff_kpoints_eigenvalues(k_points,eigenvalues,a,index):
+    """Estimate m*/m_e from finite-difference curvature at selected band index."""
     #homo_i=np.sum(occupations[0])
     del_E=(eigenvalues[1,index]-eigenvalues[0,index])
     del_k=np.linalg.norm(k_points[1]-k_points[0])
@@ -54,6 +58,7 @@ def meff_kpoints_eigenvalues(k_points,eigenvalues,a,index):
     hbar=1.054571817*10**-34
     m_e=9.1093837139*10**-31
     #print(hbar, del_E,e_el,a,del_k)
+    # Parabolic approximation near band edge: E(k) ~ E0 + (hbar^2 k^2)/(2 m*).
     meff=(hbar**2/(2*del_E*e_el)) * ((2*np.pi/a)*del_k)**2
     meff/=m_e
     return meff
