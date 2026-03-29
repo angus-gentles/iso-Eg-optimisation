@@ -127,6 +127,8 @@ If you want full run-and-evaluate behavior, switch to `iteration(...)` in `terna
 - Empty or unexpected HDF5 output:
   - Check that composition directories and input templates exist under `intermediate/<ternary>/`.
   - Confirm placeholder replacement by `local/make_U.py` is occurring.
+- pseudopotential directory is incorrect for the user's system
+  - change the directory in the QE input files and re-tar them
 
 ## Repository Notes
 
